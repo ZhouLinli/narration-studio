@@ -120,6 +120,7 @@ with gr.Blocks(title="Narration Studio") as app:
         gr.Button("Save voice sample").click(save_voice, [sample, source_text], status)
     script = gr.Textbox(label="Paste your new script", info="Long text is split automatically.", lines=10)
     language = gr.Dropdown(["English", "Chinese", "Japanese"], value="English", label="Narration language")
+    gr.Markdown("The first generation may take a while as the model downloads and loads. Progress may stay at 0% temporarily.")
     preview = gr.Audio(label="Preview", interactive=False)
     download = gr.File(label="Download WAV", interactive=False)
     gr.Button("Generate WAV", variant="primary").click(generate, [script, language], [preview, download])
