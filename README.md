@@ -1,36 +1,48 @@
 # Narration Studio
 
-A local browser interface for creating voiceovers from a script on an Apple Silicon Mac. Save a sample of your own voice once, then generate English, Mandarin Chinese, or Japanese narration and export a WAV for editing.
+Turn a script into English, Mandarin Chinese, or Japanese narration using a saved voice sample on an Apple Silicon Mac. Export a WAV for iMovie or another editor. No ChatGPT or HeyGen subscription is required.
 
-## Setup
+## 1. Download and install
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [FFmpeg](https://ffmpeg.org/download.html). If you use Homebrew, run:
+- Use a Mac with an Apple M-series chip. Check the **Chip** field in **Apple menu → About This Mac**.
+- Install [Homebrew](https://brew.sh/) if needed. Then open Terminal and run:
 
 ```bash
 brew install uv ffmpeg
 ```
 
-Download or clone this repository, open Terminal in the project folder, and run:
+- [Download the project ZIP](https://github.com/ZhouLinli/narration-studio/archive/refs/heads/main.zip), or select **Code → Download ZIP** on GitHub. In Finder, unzip it and keep the extracted folder together. The folder is normally named `narration-studio-main`.
+
+## 2. Start the app
+
+If you extracted the ZIP in Downloads, run these commands in Terminal:
 
 ```bash
+cd ~/Downloads/narration-studio-main
 bash StartNarrationStudio.command
 ```
 
-The first launch downloads Python and dependencies as needed. The first synthesis downloads the Qwen3-TTS model. Keep Terminal open while using the browser interface. Press Control+C to stop.
+If you saved it elsewhere, type `cd ` (with a trailing space), drag the extracted folder into Terminal, and press Return. Then run `bash StartNarrationStudio.command`.
 
-## Create a voiceover
+On first launch, uv downloads Python and the dependencies as needed. Keep Terminal open. The app opens in your browser. If it does not, open the local URL printed in Terminal.
 
-1. Choose a clean recording of your own voice, ideally 5–10 seconds, with no music or overlapping voices. The app accepts 3–30 seconds and can extract audio from a video.
-2. Enter the exact words spoken in that sample and click **Save voice sample**.
-3. Paste the **new** narration into the main box. Paste the whole script. Long passages are split automatically.
-4. Pick English, Chinese, or Japanese and click **Generate WAV**. Preview or download the file under **Download WAV**.
-5. Import the WAV into iMovie and drag it below your visuals in the timeline.
+## 3. Save your voice sample once
 
-When the page says **Voice sample saved**, paste a new script and generate. Upload again only if you want to replace your saved voice sample. Test one sentence in each language before generating a full episode. Listen for pronunciation and rhythm as well as voice similarity.
+1. In **Voice sample**, select a clean recording of your own voice, ideally 5–10 seconds. The app accepts 3–30 seconds and can extract the audio from a video.
+2. In **Exact words spoken in the sample**, enter what you actually said in that recording.
+3. Click **Save voice sample**. When the page says **Voice sample saved**, you can skip this step on later launches. Upload again only to replace the saved voice.
 
-## Local files and model
+## 4. Generate and download a WAV
 
-The browser connects to your own Mac at 127.0.0.1. Narration runs with Qwen3-TTS Base via MLX Audio. No ChatGPT or HeyGen subscription is required. The app saves the reference audio, its transcript, and exported WAVs under `~/Library/Application Support/NarrationStudio`. Keep a backup of your reference if you plan to move machines. This repository includes no voice samples.
+1. Paste the text you want read aloud into **Paste your new script**. Long passages are split automatically. Start with a single sentence to check pronunciation and voice similarity.
+2. Choose English, Chinese, or Japanese and click **Generate WAV**. On the first generation, downloading and loading the model can take a while, and the progress bar may stay at **0%** temporarily. Leave the page and Terminal open. If the page reports an error, check the last lines in Terminal.
+3. Listen under **Preview**, then use **Download WAV** to save the file. In iMovie, import the WAV and drag it below your visuals in the timeline.
+
+When you are done, press **Control+C** in Terminal. To use the app again, run the same startup command from the project folder.
+
+## Where your files are saved
+
+The app runs locally with Qwen3-TTS Base through MLX Audio. The reference recording and its transcript are saved under `~/Library/Application Support/NarrationStudio`. WAV files are also saved in that folder's `exports` subfolder. In Finder, use **Go → Go to Folder** to open it. The repository contains no voice samples.
 
 - [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS)
 - [MLX Audio](https://github.com/Neywa-Labs/mlx-audio)
