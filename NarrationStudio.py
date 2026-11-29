@@ -112,7 +112,7 @@ def voice_status():
 
 with gr.Blocks(title="Narration Studio") as app:
     gr.Markdown("# Narration Studio")
-    gr.Markdown("[▶ Watch the YouTube walkthrough](https://youtu.be/7LcVNV4ceNU)")
+    gr.Markdown("[▶️ Watch the YouTube demo](https://youtu.be/7LcVNV4ceNU) · [📝 Read the article](https://zhoulinli.github.io/posts/2026/11/local-ai-narration-on-mac/)")
     status = gr.Markdown(voice_status())
     with gr.Accordion("Voice sample (one-time setup or optional replacement)",
                       open=not all((PROFILE / name).is_file() for name in ("reference.wav", "reference.txt"))):
