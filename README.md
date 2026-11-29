@@ -4,7 +4,9 @@
 
 [**Watch Narration Studio in action on YouTube**](https://youtu.be/7LcVNV4ceNU) for a walkthrough from script to downloadable WAV, with an example of turning a recurring dashboard explanation into a short video. The demo also features my first digital avatar.
 
-Turn a script into English, Mandarin Chinese, or Japanese narration using a saved voice sample on an Apple Silicon Mac. Export a WAV for iMovie or another editor. No ChatGPT or HeyGen subscription is required.
+🎙️ Turn a script into English, Mandarin Chinese, or Japanese narration using a saved voice sample on an Apple Silicon Mac. Export a WAV for iMovie or another editor. No ChatGPT or HeyGen subscription is required.
+
+📝 [**Read the article**](https://zhoulinli.github.io/posts/2026/11/local-ai-narration-on-mac/) to see why I built the tool and how it can help you reuse narration for dashboards, presentations, and tutorials.
 
 ## 1. Download and install
 
@@ -15,11 +17,11 @@ Turn a script into English, Mandarin Chinese, or Japanese narration using a save
 brew install uv ffmpeg
 ```
 
-- [Download the project ZIP](https://github.com/ZhouLinli/narration-studio/archive/refs/heads/main.zip), or select **Code → Download ZIP** on GitHub. In Finder, unzip it and keep the extracted folder together. The folder is normally named `narration-studio-main`.
+- 📦 [Download the project ZIP](https://github.com/ZhouLinli/narration-studio/archive/refs/heads/main.zip), or select **Code → Download ZIP** on GitHub. In Finder, unzip it and keep the extracted folder together. The folder is normally named `narration-studio-main`.
 
 ## 2. Start the app
 
-If you extracted the ZIP in Downloads, run these commands in Terminal:
+💻 If you extracted the ZIP in Downloads, run these commands in Terminal:
 
 ```bash
 cd ~/Downloads/narration-studio-main
@@ -46,7 +48,7 @@ On first launch, uv downloads Python and the dependencies as needed. Keep Termin
 
 1. Paste the text you want read aloud into **Paste your new script**. Long passages are split automatically. Start with a single sentence to check pronunciation and voice similarity.
 2. Choose English, Chinese, or Japanese and click **Generate WAV**. On the first generation, downloading and loading the model can take a while, and the progress bar may stay at **0%** temporarily. Leave the page and Terminal open. If the page reports an error, check the last lines in Terminal.
-3. Listen under **Preview**, then use **Download WAV** to save the file. In iMovie, import the WAV and drag it below your visuals in the timeline.
+3. 🎧 Listen under **Preview**, then use **Download WAV** to save the file. In iMovie, import the WAV and drag it below your visuals in the timeline.
 
 ## Where your files are saved
 
