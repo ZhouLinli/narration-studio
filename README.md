@@ -26,6 +26,12 @@ If you saved it elsewhere, type `cd ` (with a trailing space), drag the extracte
 
 On first launch, uv downloads Python and the dependencies as needed. Keep Terminal open. The app opens in your browser. If it does not, open the local URL printed in Terminal.
 
+### Reopen or stop the app
+
+- **Starting from scratch:** Run the Terminal command above first. It starts the local service and normally opens the browser automatically. If it does not, open the URL printed in Terminal, usually `http://127.0.0.1:7860`.
+- **Only the browser tab was closed:** If the Terminal process is still running, reopen the same URL. There is no need to run the command again. A new tab may not show the previous preview, but completed WAVs are in the exports folder below.
+- **The service was stopped or the Mac restarted:** Run the Terminal command again. The browser address works only while the local service is running. To stop it, return to Terminal and press **Control+C**.
+
 ## 3. Save your voice sample once
 
 1. In **Voice sample**, select a clean recording of your own voice, ideally 5–10 seconds. The app accepts 3–30 seconds and can extract the audio from a video.
@@ -37,8 +43,6 @@ On first launch, uv downloads Python and the dependencies as needed. Keep Termin
 1. Paste the text you want read aloud into **Paste your new script**. Long passages are split automatically. Start with a single sentence to check pronunciation and voice similarity.
 2. Choose English, Chinese, or Japanese and click **Generate WAV**. On the first generation, downloading and loading the model can take a while, and the progress bar may stay at **0%** temporarily. Leave the page and Terminal open. If the page reports an error, check the last lines in Terminal.
 3. Listen under **Preview**, then use **Download WAV** to save the file. In iMovie, import the WAV and drag it below your visuals in the timeline.
-
-When you are done, press **Control+C** in Terminal. To use the app again, run the same startup command from the project folder.
 
 ## Where your files are saved
 
