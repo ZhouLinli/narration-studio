@@ -2,8 +2,6 @@
 
 A local browser interface for creating voiceovers from a script on an Apple Silicon Mac. Save a sample of your own voice once, then generate English, Mandarin Chinese, or Japanese narration and export a WAV for editing.
 
-[中文说明](README.zh-CN.md)
-
 ## Setup
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [FFmpeg](https://ffmpeg.org/download.html). If you use Homebrew, run:
@@ -23,12 +21,12 @@ The first launch downloads Python and dependencies as needed. The first synthesi
 ## Create a voiceover
 
 1. Choose a clean recording of your own voice, ideally 5–10 seconds, with no music or overlapping voices. The app accepts 3–30 seconds and can extract audio from a video.
-2. Enter the exact words spoken in that sample and click **保存声音样本** (Save voice sample).
-3. Paste the **new** narration into the main box. Separate paragraphs with blank lines and keep each paragraph at or below 600 characters.
-4. Pick English, Chinese, or Japanese and click **生成 WAV** (Generate WAV). Preview or download the file under **下载 WAV**.
+2. Enter the exact words spoken in that sample and click **Save voice sample**.
+3. Paste the **new** narration into the main box. Paste the whole script. Long passages are split automatically.
+4. Pick English, Chinese, or Japanese and click **Generate WAV**. Preview or download the file under **Download WAV**.
 5. Import the WAV into iMovie and drag it below your visuals in the timeline.
 
-On later runs, reuse the saved sample and paste a new script. Test one sentence in each language before generating a full episode. Listen for pronunciation and rhythm as well as voice similarity.
+When the page says **Voice sample saved**, paste a new script and generate. Upload again only if you want to replace your saved voice sample. Test one sentence in each language before generating a full episode. Listen for pronunciation and rhythm as well as voice similarity.
 
 ## Local files and model
 

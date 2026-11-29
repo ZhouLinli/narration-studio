@@ -25,7 +25,7 @@ MODEL = "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-8bit"
 
 def save_voice(source, reference_text):
     if not source or not reference_text.strip():
-        raise gr.Error("请选择本人录音或视频，并填写这段样本实际说的话。")
+        raise gr.Error("Choose a recording of your own voice and enter the exact words spoken in it.")
     PROFILE.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=PROFILE) as folder:
         wav = Path(folder) / "reference.wav"
@@ -36,13 +36,13 @@ def save_voice(source, reference_text):
                 check=True, capture_output=True,
             )
         except (OSError, subprocess.CalledProcessError) as error:
-            raise gr.Error("无法提取音频，请确认文件有可播放的音轨且已安装 ffmpeg。") from error
+            raise gr.Error("Could not extract audio. Check that the file has a playable audio track and FFmpeg is installed.") from error
         duration = sf.info(wav).duration
         if not 3 <= duration <= 30:
-            raise gr.Error("请选取 3–30 秒的样本，建议先试 5–10 秒。")
+            raise gr.Error("Choose a sample between 3 and 30 seconds. Start with 5–10 seconds.")
         wav.replace(PROFILE / "reference.wav")
     (PROFILE / "reference.txt").write_text(reference_text.strip(), encoding="utf-8")
-    return "已保存声音样本。以后直接贴新稿即可。"
+    return "Voice sample saved. Paste a new script below and click Generate WAV."
 
 
 @lru_cache(maxsize=1)
@@ -52,22 +52,41 @@ def load_voice_model():
     return load_model(MODEL)
 
 
+def split_script(script):
+    # Keep model requests short while accepting the entire script in one paste.
+    chunk_size = 600
+    for paragraph in re.split(r"\n\s*\n", script):
+        remaining = paragraph.strip()
+        while len(remaining) > chunk_size:
+            window = remaining[:chunk_size]
+            sentence_ends = [
+                match.end() for match in re.finditer(r"[.!?]+(?=\s|$)|[。！？]+", window)
+                if match.end() >= chunk_size // 2
+            ]
+            spaces = list(re.finditer(r"\s+", window))
+            cut = sentence_ends[-1] if sentence_ends else (spaces[-1].start() if spaces else chunk_size)
+            if cut < chunk_size // 2:
+                cut = chunk_size
+            yield remaining[:cut].strip()
+            remaining = remaining[cut:].lstrip()
+        if remaining:
+            yield remaining
+
+
 def generate(script, language, progress=gr.Progress()):
     reference_audio = PROFILE / "reference.wav"
     reference_text = PROFILE / "reference.txt"
     if not reference_audio.exists() or not reference_text.exists():
-        raise gr.Error("请先保存声音样本。")
-    paragraphs = [part.strip() for part in re.split(r"\n\s*\n", script) if part.strip()]
+        raise gr.Error("Save a voice sample before generating narration.")
+    paragraphs = list(split_script(script))
     if not paragraphs:
-        raise gr.Error("请粘贴要朗读的新稿。")
-    if any(len(part) > 600 for part in paragraphs):
-        raise gr.Error("请用空行把长稿分段，每段最多 600 字符。")
-    progress(0, desc="加载模型，首次运行需要下载")
+        raise gr.Error("Paste the new script you want to narrate.")
+    progress(0, desc="Loading the model. The first run may download it.")
     model = load_voice_model()
     transcript = reference_text.read_text(encoding="utf-8")
     parts = []
     for index, paragraph in enumerate(paragraphs):
-        progress(index / len(paragraphs), desc=f"朗读第 {index + 1} 段")
+        progress(index / len(paragraphs), desc=f"Generating part {index + 1} of {len(paragraphs)}")
         for result in model.generate(
             text=paragraph, lang_code=language.lower(),
             ref_audio=str(reference_audio), ref_text=transcript,
@@ -77,7 +96,7 @@ def generate(script, language, progress=gr.Progress()):
                 parts.append(np.zeros(int(rate * 0.25), dtype=np.float32))
             parts.append(np.asarray(result.audio, dtype=np.float32).reshape(-1))
     if not parts:
-        raise gr.Error("模型没有返回音频，请先试一句短稿。")
+        raise gr.Error("The model returned no audio. Try a short sentence first.")
     destination = PROFILE / "exports"
     destination.mkdir(exist_ok=True)
     output = destination / f"{language.lower()}-{uuid4().hex[:10]}.wav"
@@ -85,18 +104,25 @@ def generate(script, language, progress=gr.Progress()):
     return str(output), str(output)
 
 
-with gr.Blocks(title="旁白工作台") as app:
-    gr.Markdown("# 旁白工作台")
-    with gr.Accordion("首次设置或更换声音样本", open=not (PROFILE / "reference.txt").exists()):
-        sample = gr.File(label="本人录音或视频（建议 5–10 秒）", type="filepath")
-        source_text = gr.Textbox(label="这段录音实际说的话")
-        status = gr.Textbox(label="状态", interactive=False)
-        gr.Button("保存声音样本").click(save_voice, [sample, source_text], status)
-    script = gr.Textbox(label="粘贴要念的新稿，段落之间留空行", lines=10)
-    language = gr.Dropdown(["English", "Chinese", "Japanese"], value="English", label="朗读语言")
-    preview = gr.Audio(label="试听", interactive=False)
-    download = gr.File(label="下载 WAV", interactive=False)
-    gr.Button("生成 WAV", variant="primary").click(generate, [script, language], [preview, download])
+def voice_status():
+    if all((PROFILE / name).is_file() for name in ("reference.wav", "reference.txt")):
+        return "**Voice sample saved.** Paste a script, choose a language, and click **Generate WAV**. No upload needed."
+    return "**Set up your voice once.** Add a recording and its exact transcript below, then click **Save voice sample**."
+
+
+with gr.Blocks(title="Narration Studio") as app:
+    gr.Markdown("# Narration Studio")
+    status = gr.Markdown(voice_status())
+    with gr.Accordion("Voice sample (one-time setup or optional replacement)",
+                      open=not all((PROFILE / name).is_file() for name in ("reference.wav", "reference.txt"))):
+        sample = gr.File(label="Your audio or video (5–10 seconds recommended)", type="filepath")
+        source_text = gr.Textbox(label="Exact words spoken in the sample")
+        gr.Button("Save voice sample").click(save_voice, [sample, source_text], status)
+    script = gr.Textbox(label="Paste your new script", info="Long text is split automatically.", lines=10)
+    language = gr.Dropdown(["English", "Chinese", "Japanese"], value="English", label="Narration language")
+    preview = gr.Audio(label="Preview", interactive=False)
+    download = gr.File(label="Download WAV", interactive=False)
+    gr.Button("Generate WAV", variant="primary").click(generate, [script, language], [preview, download])
 
 if __name__ == "__main__":
     app.queue(default_concurrency_limit=1).launch(
