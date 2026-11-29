@@ -112,6 +112,7 @@ def voice_status():
 
 with gr.Blocks(title="Narration Studio") as app:
     gr.Markdown("# Narration Studio")
+    gr.Markdown("[▶ Watch the YouTube walkthrough](https://youtu.be/7LcVNV4ceNU)")
     status = gr.Markdown(voice_status())
     with gr.Accordion("Voice sample (one-time setup or optional replacement)",
                       open=not all((PROFILE / name).is_file() for name in ("reference.wav", "reference.txt"))):
