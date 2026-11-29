@@ -1,5 +1,9 @@
 # Narration Studio
 
+## ▶️ Watch the YouTube demo
+
+[**Watch Narration Studio in action on YouTube**](https://youtu.be/7LcVNV4ceNU) for a walkthrough from script to downloadable WAV, with an example of turning a recurring dashboard explanation into a short video. The demo also features my first digital avatar.
+
 Turn a script into English, Mandarin Chinese, or Japanese narration using a saved voice sample on an Apple Silicon Mac. Export a WAV for iMovie or another editor. No ChatGPT or HeyGen subscription is required.
 
 ## 1. Download and install
