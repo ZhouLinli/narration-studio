@@ -305,7 +305,17 @@ footer.narration-footer > div { display: none; }
 #studio-intro h2 { font-size: .95rem; font-weight: 700; margin: 0 0 5px; }
 #studio-intro ul { list-style: disc; padding-inline-start: 1.25rem; line-height: 1.55; }
 #studio-intro li::marker { color: var(--primary-500); }
-#voice-status-divider { border: 0; border-top: 1px solid var(--border-color-primary); opacity: .65; margin: 2px 0; }
+#voice-status-divider, #script-section-divider {
+    border: 0;
+    border-top: 1px solid var(--border-color-primary);
+    opacity: .65;
+    margin: 2px 0;
+}
+#voice-sample-status { color: var(--body-text-color-subdued); }
+#voice-sample-setup {
+    background: var(--background-fill-secondary);
+    color: var(--body-text-color-subdued);
+}
 #script-editor {
     border: 1px solid var(--primary-500);
     border-radius: 12px;
@@ -339,12 +349,14 @@ with gr.Blocks(title="Narration Studio") as app:
         </section>
     """)
     gr.HTML('<hr id="voice-status-divider">')
-    status = gr.Markdown(voice_status())
+    status = gr.Markdown(voice_status(), elem_id="voice-sample-status")
     with gr.Accordion("Voice sample (one-time setup or optional replacement)",
+                      elem_id="voice-sample-setup",
                       open=not all((PROFILE / name).is_file() for name in ("reference.wav", "reference.txt"))):
         sample = gr.File(label="Your audio or video (5–10 seconds recommended)", type="filepath")
         source_text = gr.Textbox(label="Exact words spoken in the sample")
         gr.Button("Save voice sample").click(save_voice, [sample, source_text], status)
+    gr.HTML('<hr id="script-section-divider">')
     script = gr.Textbox(label="Paste your new script", info="Long text is split automatically.", lines=10,
                         elem_id="script-editor")
     language = gr.Dropdown(["English", "Chinese", "Japanese"], value="English", label="Narration language")
@@ -364,8 +376,8 @@ with gr.Blocks(title="Narration Studio") as app:
                        target="_blank" rel="noopener">📖 User guide</a></li>
                 <li><a href="https://youtu.be/7LcVNV4ceNU"
                        target="_blank" rel="noopener">▶️ Watch demo</a></li>
-                <li><a href="?view=api" target="_blank" rel="noopener">Use via API</a></li>
-                <li><a href="?view=settings" target="_blank" rel="noopener">Settings</a></li>
+                <li><a href="?view=api" target="_blank" rel="noopener"><span aria-hidden="true">🔌</span> Use via API</a></li>
+                <li><a href="?view=settings" target="_blank" rel="noopener"><span aria-hidden="true">⚙️</span> Settings</a></li>
               </ul>
             </div>
         """)
