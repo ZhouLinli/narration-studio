@@ -12,7 +12,7 @@ import re
 import subprocess
 from tempfile import TemporaryDirectory
 from threading import Event
-from time import monotonic
+from time import monotonic, time
 from uuid import uuid4
 
 os.environ["GRADIO_ANALYTICS_ENABLED"] = "False"
@@ -141,11 +141,39 @@ def model_download_needed():
     )
 
 
-def waiting_card(headline, stage, detail):
+ELAPSED_CLOCK = """() => {
+    const tick = () => {
+        const clock = document.querySelector("#generation-status [data-started]");
+        if (!clock) return;
+        const seconds = Math.max(0, Math.floor((Date.now() - Number(clock.dataset.started)) / 1000));
+        const minutes = Math.floor(seconds / 60);
+        const elapsed = minutes ? `${minutes}m ${String(seconds % 60).padStart(2, "0")}s` : `${seconds}s`;
+        const label = `Elapsed · ${elapsed}`;
+        if (clock.textContent !== label) clock.textContent = label;
+    };
+    tick();
+    window.setInterval(tick, 250);
+}"""
+
+
+def waiting_card(headline, stage, detail, job_started, part=None, total=None):
+    part_heading = ""
+    if part is not None:
+        part_heading = (
+            '<div style="font-size:clamp(1.8rem,5vw,2.5rem);line-height:1.15;'
+            'font-weight:800;margin:4px 0 14px;color:#064f47;">'
+            f'Part {part} / {total}</div>'
+        )
     return (
-        '<section role="status" aria-live="polite" style="background:#eaf7f5;'
+        '<section style="background:#eaf7f5;'
         'color:#143a36;border-left:4px solid #168477;border-radius:10px;padding:16px 18px;">'
+        '<div style="display:flex;justify-content:space-between;align-items:baseline;'
+        'flex-wrap:wrap;gap:4px 16px;">'
+        '<div role="status" aria-live="polite">'
         f'<div style="font-size:.9rem;font-weight:650;color:#24605a;">{stage}</div>'
+        f'{part_heading}</div>'
+        f'<span data-started="{job_started}" style="font-size:.85rem;color:#416762;'
+        'font-variant-numeric:tabular-nums;">Elapsed</span></div>'
         f'<div style="font-size:1.25rem;font-weight:750;margin:5px 0;">{headline}</div>'
         f'<div>{detail}</div>'
         '<div style="margin-top:10px;">You can work in another tab. '
@@ -167,15 +195,17 @@ def run_generation(script, language, previous_audio, seconds_per_character, requ
     else:
         headline = "Check back in a few minutes"
         detail = "Long scripts may need more time. A run on this Mac will help estimate future waits."
+    job_started = int(time() * 1000)
     if model_download_needed():
         starting = waiting_card(
             "Allow about 5–15 min for the first download",
             "First-time setup · Downloading voice model",
             "The model is several GB. Slow connections can take longer. "
             "Audio generation starts after the download and model loading.",
+            job_started,
         )
     else:
-        starting = waiting_card(headline, "Preparing voice model", detail)
+        starting = waiting_card(headline, "Preparing voice model", detail, job_started)
     stopped = active_jobs.setdefault(request.session_hash, Event())
     try:
         yield (
@@ -196,7 +226,7 @@ def run_generation(script, language, previous_audio, seconds_per_character, requ
                     break
                 if started is None:
                     started = monotonic()
-                card = waiting_card(headline, f"Generating audio · Part {part} / {total}", detail)
+                card = waiting_card(headline, "Generating audio", detail, job_started, part, total)
                 yield (gr.skip(),) * 5 + (card,) + (gr.skip(),) * 3
         except Exception:
             yield restore_controls(previous_audio, "Generation failed.", "Check Terminal for details.")
@@ -243,7 +273,7 @@ with gr.Blocks(title="Narration Studio") as app:
         gr.Button("Save voice sample").click(save_voice, [sample, source_text], status)
     script = gr.Textbox(label="Paste your new script", info="Long text is split automatically.", lines=10)
     language = gr.Dropdown(["English", "Chinese", "Japanese"], value="English", label="Narration language")
-    generation_status = gr.HTML()
+    generation_status = gr.HTML(elem_id="generation-status")
     latest_audio = gr.State()
     seconds_per_character = gr.State()
     with gr.Row():
@@ -283,6 +313,6 @@ with gr.Blocks(title="Narration Studio") as app:
 
 if __name__ == "__main__":
     app.queue(default_concurrency_limit=1).launch(
-        server_name="127.0.0.1", inbrowser=True,
+        server_name="127.0.0.1", inbrowser=True, js=ELAPSED_CLOCK,
         allowed_paths=[str(PROFILE / "exports")],
     )
