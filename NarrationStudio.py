@@ -314,5 +314,6 @@ with gr.Blocks(title="Narration Studio") as app:
 if __name__ == "__main__":
     app.queue(default_concurrency_limit=1).launch(
         server_name="127.0.0.1", inbrowser=True, js=ELAPSED_CLOCK,
+        footer_links=["api", "settings", "runs"],
         allowed_paths=[str(PROFILE / "exports")],
     )
