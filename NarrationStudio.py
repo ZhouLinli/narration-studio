@@ -283,17 +283,21 @@ PAGE_CSS = """
 footer .show-api { display: none !important; }
 footer.narration-footer { flex-wrap: wrap; align-items: center; gap: 8px 20px; }
 footer.narration-footer > div { display: none; }
-.narration-footer-support a { color: var(--link-text-color); }
+.narration-footer-support a { color: var(--primary-500); }
 .narration-footer-support {
     flex: 0 0 100%; text-align: center; margin: 0; line-height: 1.5;
 }
 #studio-intro h1 {
+    display: flex;
+    align-items: center;
+    gap: .3em;
     color: var(--primary-500);
     font-size: clamp(2rem, 5vw, 3rem);
     letter-spacing: -.035em;
     line-height: 1.08;
     margin: 0 0 8px;
 }
+#studio-intro h1 img { width: .85em; height: .85em; object-fit: contain; flex: none; }
 #studio-intro p { margin: 0 0 14px; line-height: 1.5; }
 #studio-intro h2 { font-size: .95rem; font-weight: 700; margin: 0 0 5px; }
 #studio-intro ul { list-style: disc; padding-inline-start: 1.25rem; line-height: 1.55; }
@@ -334,7 +338,7 @@ footer.narration-footer > div { display: none; }
 with gr.Blocks(title="Narration Studio") as app:
     gr.HTML("""
         <section id="studio-intro">
-          <h1>Narration Studio</h1>
+          <h1><img src="./favicon.ico" alt=""> Narration Studio</h1>
           <p>Turn a script into a WAV recording in your own voice using a short voice sample.</p>
           <h2>Steps to use</h2>
           <ul>
