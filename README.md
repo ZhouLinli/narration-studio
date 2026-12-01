@@ -4,9 +4,7 @@
 
 Paste your script and choose a language. When the WAV is ready, listen in **Preview** or click **Download WAV**.
 
-| Before generation | After generation |
-| --- | --- |
-| ![Narration Studio with the script field, language selector, and Generate WAV button](narration-studio-script.png) | ![Completed narration with a waveform preview and Download WAV button](narration-studio-preview.png) |
+<img src="narration-studio-script.png" width="440" alt="Narration Studio with the script field, language selector, and Generate WAV button">
 
 **You can also find your generated WAV in `~/Library/Application Support/NarrationStudio/exports`.** In Finder, choose **Go → Go to Folder** and paste the path.
 
@@ -59,6 +57,8 @@ On first launch, uv downloads Python and the dependencies as needed. Keep Termin
 1. Paste the text you want read aloud into **Paste your new script**. Long passages are split automatically. Start with a single sentence to check pronunciation and voice similarity.
 2. Choose English, Chinese, or Japanese and click **Generate WAV**. On the first generation, downloading and loading the model can take a while, and the progress bar may stay at **0%** temporarily. Leave the page and Terminal open. If the page reports an error, check the last lines in Terminal.
 3. 🎧 Listen under **Preview**, then use **Download WAV** to save the file. In iMovie, import the WAV and drag it below your visuals in the timeline.
+
+![Completed narration showing the waveform preview, Download WAV, and Generate another WAV](narration-studio-preview.png)
 
 **Want another recording?** Paste a new script, choose the language, and click **Generate another WAV**. It starts immediately on the same page. **Download WAV** saves the current result.
 
