@@ -305,7 +305,7 @@ footer.narration-footer > div { display: none; }
     flex: 0 0 100%; text-align: center; margin: 0; line-height: 1.5;
 }
 #studio-intro h1 {
-    color: light-dark(#0b655a, #7ce1d0);
+    color: var(--primary-500);
     font-size: clamp(2rem, 5vw, 3rem);
     letter-spacing: -.035em;
     line-height: 1.08;
@@ -314,38 +314,22 @@ footer.narration-footer > div { display: none; }
 #studio-intro p { margin: 0 0 14px; line-height: 1.5; }
 #studio-intro h2 { font-size: .95rem; font-weight: 700; margin: 0 0 5px; }
 #studio-intro ul { list-style: disc; padding-inline-start: 1.25rem; line-height: 1.55; }
-#studio-intro li::marker { color: light-dark(#0b796a, #7ce1d0); }
+#studio-intro li::marker { color: var(--primary-500); }
 #script-editor {
-    border: 1px solid light-dark(#418c80, #63b5a6);
+    border: 1px solid var(--primary-500);
     border-radius: 12px;
-    background: light-dark(#eef8f5, #142e2b);
+    background: color-mix(in srgb, var(--primary-500) 9%, var(--body-background-fill));
     padding: 12px;
 }
 #script-editor textarea:focus-visible {
-    outline: 2px solid light-dark(#16776a, #7ce1d0);
+    outline: 2px solid var(--primary-500);
     outline-offset: 2px;
 }
-#studio-help .help-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-    gap: 14px;
-}
-#studio-help .help-card {
-    border: 1px solid var(--border-color-primary);
-    border-radius: 12px;
-    padding: 16px 18px;
-}
-#studio-help .help-files { background: #ebf7f4; color: #163f36; }
-#studio-help .help-recording { background: #f0f2fb; color: #30385e; }
-#studio-help h3 { font-size: 1rem; font-weight: 700; margin: 0 0 8px; }
+#studio-help { font-size: var(--body-text-size); }
 #studio-help ul { list-style: disc; padding-inline-start: 1.2rem; line-height: 1.55; }
-#studio-help li + li { margin-top: 6px; }
-#studio-help code { display: block; margin-top: 4px; overflow-wrap: anywhere; }
-#studio-help .help-links {
-    display: flex; flex-wrap: wrap; align-items: baseline;
-    gap: 6px 20px; margin-top: 14px; line-height: 1.55;
-}
-#studio-help a { color: var(--link-text-color); text-underline-offset: 3px; }
+#studio-help li + li { margin-top: 4px; }
+#studio-help li { overflow-wrap: anywhere; }
+#studio-help a { color: var(--link-text-color); }
 """
 
 
@@ -382,26 +366,13 @@ with gr.Blocks(title="Narration Studio") as app:
     with gr.Accordion("Help & resources", open=False):
         gr.HTML("""
             <div id="studio-help">
-              <div class="help-grid">
-                <section class="help-card help-files">
-                  <h3>Find your WAV</h3>
-                  <ul>
-                    <li><strong>Download WAV</strong> saves to your browser’s Downloads folder
-                        or your chosen location.</li>
-                    <li>To find the automatically saved copy, open Finder → <strong>Go → Go to Folder</strong>
-                        and paste <code>~/Library/Application Support/NarrationStudio/exports</code></li>
-                  </ul>
-                </section>
-                <section class="help-card help-recording">
-                  <h3>Make another recording</h3>
-                  <ul>
-                    <li>Replace the script and click <strong>Generate another WAV</strong>.</li>
-                  </ul>
-                </section>
-              </div>
-              <div class="help-links">
-                <a href="?view=api" target="_blank" rel="noopener"><strong>Use via API</strong></a>
-              </div>
+              <ul>
+                <li>Download WAV saves to your browser’s download folder.</li>
+                <li>To find the autosaved copy, open Finder → Go → Go to Folder and paste
+                    ~/Library/Application Support/NarrationStudio/exports.</li>
+                <li>For a new recording, replace the script and click Generate another WAV.</li>
+                <li><a href="?view=api" target="_blank" rel="noopener">Use via API</a></li>
+              </ul>
             </div>
         """)
 
