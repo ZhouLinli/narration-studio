@@ -142,20 +142,11 @@ def model_download_needed():
 
 
 PAGE_JS = """() => {
-    const addFooterLinks = () => {
-        const settings = document.querySelector("footer button.settings");
-        if (!settings) return false;
-        const footer = settings.closest("footer");
+    const addFooterSupport = () => {
+        const footer = document.querySelector("footer[aria-label='Gradio footer navigation']");
+        if (!footer) return false;
         if (footer.classList.contains("narration-footer")) return true;
         footer.classList.add("narration-footer");
-        const links = document.createElement("span");
-        links.className = "narration-footer-links";
-        links.innerHTML = `
-            <a href="https://github.com/ZhouLinli/narration-studio#readme"
-               target="_blank" rel="noopener"><span aria-hidden="true">📖</span> User guide</a>
-            <a href="https://youtu.be/7LcVNV4ceNU" target="_blank" rel="noopener"
-               ><span aria-hidden="true">▶️</span> Watch demo</a>`;
-        settings.after(links);
         const support = document.createElement("p");
         support.className = "narration-footer-support";
         support.innerHTML = `Like this tool?
@@ -165,9 +156,9 @@ PAGE_JS = """() => {
         footer.append(support);
         return true;
     };
-    if (!addFooterLinks()) {
+    if (!addFooterSupport()) {
         const observer = new MutationObserver(() => {
-            if (addFooterLinks()) observer.disconnect();
+            if (addFooterSupport()) observer.disconnect();
         });
         observer.observe(document.body, {childList: true, subtree: true});
     }
@@ -299,8 +290,7 @@ PAGE_CSS = """
 footer .show-api { display: none !important; }
 footer.narration-footer { flex-wrap: wrap; align-items: center; gap: 8px 20px; }
 footer.narration-footer > div { display: none; }
-.narration-footer-links { display: inline-flex; flex-wrap: wrap; gap: 8px 20px; }
-.narration-footer-links a, .narration-footer-support a { color: var(--link-text-color); }
+.narration-footer-support a { color: var(--link-text-color); }
 .narration-footer-support {
     flex: 0 0 100%; text-align: center; margin: 0; line-height: 1.5;
 }
@@ -322,6 +312,7 @@ footer.narration-footer > div { display: none; }
     background: color-mix(in srgb, var(--primary-500) 9%, var(--body-background-fill));
     padding: 12px;
 }
+#script-editor label > span { font-weight: 750; }
 #script-editor textarea:focus-visible {
     outline: 2px solid var(--primary-500);
     outline-offset: 2px;
@@ -369,11 +360,12 @@ with gr.Blocks(title="Narration Studio") as app:
         gr.HTML("""
             <div id="studio-help">
               <ul>
-                <li>Download WAV saves to your browser’s download folder.</li>
-                <li>To find the autosaved copy, open Finder → Go → Go to Folder and paste
-                    ~/Library/Application Support/NarrationStudio/exports.</li>
-                <li>For a new recording, replace the script and click Generate another WAV.</li>
+                <li><a href="https://github.com/ZhouLinli/narration-studio#readme"
+                       target="_blank" rel="noopener">📖 User guide</a></li>
+                <li><a href="https://youtu.be/7LcVNV4ceNU"
+                       target="_blank" rel="noopener">▶️ Watch demo</a></li>
                 <li><a href="?view=api" target="_blank" rel="noopener">Use via API</a></li>
+                <li><a href="?view=settings" target="_blank" rel="noopener">Settings</a></li>
               </ul>
             </div>
         """)
@@ -394,6 +386,6 @@ with gr.Blocks(title="Narration Studio") as app:
 if __name__ == "__main__":
     app.queue(default_concurrency_limit=1).launch(
         server_name="127.0.0.1", inbrowser=True, js=PAGE_JS, css=PAGE_CSS,
-        footer_links=["api", "settings"],
+        footer_links=["api"],
         allowed_paths=[str(PROFILE / "exports")],
     )
