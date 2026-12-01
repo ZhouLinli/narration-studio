@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.11,<3.14"
-# dependencies = ["gradio>=5,<7", "mlx-audio", "soundfile"]
+# dependencies = ["gradio>=5,<7", "mlx-audio", "soundfile", "huggingface-hub"]
 # ///
 """Paste scripts and export narration with a reusable local voice sample."""
 
@@ -16,6 +16,8 @@ from time import monotonic
 from uuid import uuid4
 
 os.environ["GRADIO_ANALYTICS_ENABLED"] = "False"
+
+from huggingface_hub import try_to_load_from_cache
 
 import gradio as gr
 import numpy as np
@@ -99,7 +101,10 @@ def generate(script, language, stopped):
     model = load_voice_model()
     transcript = reference_text.read_text(encoding="utf-8")
     parts = []
-    for paragraph in paragraphs:
+    for part, paragraph in enumerate(paragraphs, start=1):
+        if stopped.is_set():
+            return None
+        yield part, len(paragraphs)
         if stopped.is_set():
             return None
         for result in model.generate(
@@ -129,50 +134,94 @@ def generate(script, language, stopped):
 
 
 
+def model_download_needed():
+    weights = ("model.safetensors", "speech_tokenizer/model.safetensors")
+    return not load_voice_model.cache_info().currsize and any(
+        not isinstance(try_to_load_from_cache(MODEL, name), str) for name in weights
+    )
+
+
+def waiting_card(headline, stage, detail):
+    return (
+        '<section role="status" aria-live="polite" style="background:#eaf7f5;'
+        'color:#143a36;border-left:4px solid #168477;border-radius:10px;padding:16px 18px;">'
+        f'<div style="font-size:.9rem;font-weight:650;color:#24605a;">{stage}</div>'
+        f'<div style="font-size:1.25rem;font-weight:750;margin:5px 0;">{headline}</div>'
+        f'<div>{detail}</div>'
+        '<div style="margin-top:10px;">You can work in another tab. '
+        '<strong>Keep this browser tab and Terminal open.</strong></div></section>'
+    )
+
+
+def status_message(title, detail=""):
+    return f"<p role='status'><strong>{title}</strong> {detail}</p>"
+
+
 def run_generation(script, language, previous_audio, seconds_per_character, request: gr.Request):
     if not script or not script.strip():
         raise gr.Error("Paste the script you want to narrate.")
     if seconds_per_character:
         minutes = max(1, round(len(script) * seconds_per_character / 60))
-        estimate = f"About {minutes} min based on your last run."
+        headline = f"Come back in about {minutes} min"
+        detail = "Estimate based on your last run. Longer scripts take more time."
     else:
-        estimate = "This may take several minutes, or longer for long scripts or the first model download."
+        headline = "Check back in a few minutes"
+        detail = "Long scripts may need more time. A run on this Mac will help estimate future waits."
+    if model_download_needed():
+        starting = waiting_card(
+            "Allow about 5–15 min for the first download",
+            "First-time setup · Downloading voice model",
+            "The model is several GB. Slow connections can take longer. "
+            "Audio generation starts after the download and model loading.",
+        )
+    else:
+        starting = waiting_card(headline, "Preparing voice model", detail)
     stopped = active_jobs.setdefault(request.session_hash, Event())
     try:
         yield (
             gr.update(visible=False), gr.update(visible=False),
             gr.update(value="Stop generation", visible=True, interactive=True),
             gr.update(interactive=False), gr.update(interactive=False),
-            f"**Generating audio.** {estimate} Keep this tab and Terminal open.",
+            starting,
             gr.skip(), gr.skip(), gr.skip(),
         )
-        started = monotonic()
+        started = None
         try:
-            audio = generate(script, language, stopped)
+            generation = generate(script, language, stopped)
+            while True:
+                try:
+                    part, total = next(generation)
+                except StopIteration as finished:
+                    audio = finished.value
+                    break
+                if started is None:
+                    started = monotonic()
+                card = waiting_card(headline, f"Generating audio · Part {part} / {total}", detail)
+                yield (gr.skip(),) * 5 + (card,) + (gr.skip(),) * 3
         except Exception:
-            yield restore_controls(previous_audio, "**Generation failed.** Check Terminal for details.")
+            yield restore_controls(previous_audio, "Generation failed.", "Check Terminal for details.")
             raise
         if audio is None:
-            yield restore_controls(previous_audio, "**Generation stopped.**")
+            yield restore_controls(previous_audio, "Generation stopped.")
             return
         yield (
             gr.update(value="Generate another WAV", visible=True, variant="secondary"),
             gr.update(value=audio, visible=True), gr.update(visible=False),
             gr.update(interactive=True), gr.update(interactive=True),
-            "**Your WAV is ready.**", audio, audio,
+            status_message("Your WAV is ready."), audio, audio,
             (monotonic() - started) / max(1, len(script)),
         )
     finally:
         active_jobs.pop(request.session_hash, None)
 
 
-def restore_controls(previous_audio, message):
+def restore_controls(previous_audio, title, detail=""):
     return (
         gr.update(value="Generate another WAV" if previous_audio else "Generate WAV",
                   visible=True, variant="secondary" if previous_audio else "primary"),
         gr.update(visible=bool(previous_audio)), gr.update(visible=False),
         gr.update(interactive=True), gr.update(interactive=True),
-        message + (" Your previous WAV is still available." if previous_audio else ""),
+        status_message(title, detail or ("Your previous WAV is still available." if previous_audio else "")),
         gr.skip(), gr.skip(), gr.skip(),
     )
 
@@ -194,22 +243,29 @@ with gr.Blocks(title="Narration Studio") as app:
         gr.Button("Save voice sample").click(save_voice, [sample, source_text], status)
     script = gr.Textbox(label="Paste your new script", info="Long text is split automatically.", lines=10)
     language = gr.Dropdown(["English", "Chinese", "Japanese"], value="English", label="Narration language")
-    generation_status = gr.Markdown()
+    generation_status = gr.HTML()
     latest_audio = gr.State()
     seconds_per_character = gr.State()
     with gr.Row():
         download = gr.DownloadButton("Download WAV", variant="primary", visible=False)
         generate_button = gr.Button("Generate WAV", variant="primary")
-        stop_button = gr.Button("Stop generation", variant="stop", visible=False)
+        stop_button = gr.Button("Stop generation", variant="secondary", size="sm", scale=0, visible=False)
     preview = gr.Audio(label="Preview", interactive=False)
-    gr.Markdown("**Saved WAVs:** In Finder, choose **Go → Go to Folder** and enter "
-                "`~/Library/Application Support/NarrationStudio/exports`.")
     with gr.Accordion("Quick start", open=False):
         launcher = Path(__file__).resolve().with_name("StartNarrationStudio.command")
         gr.Markdown(
             f'Run in Terminal:\n\n```bash\nbash "{launcher}"\n```\n\n'
             "Keep Terminal open. Reopen [http://127.0.0.1:7860](http://127.0.0.1:7860) "
-            "while the app is running, or use the address printed in Terminal."
+            "while the app is running, or use the address printed in Terminal.\n\n"
+            "1. **Generate your first WAV.** Save your voice sample once, paste a script, "
+            "choose the language, and click **Generate WAV**.\n"
+            "2. **Find your audio.** Click **Download WAV** to save a copy to your browser’s download folder "
+            "(usually **Downloads**). The app also saves a copy automatically. In Finder, choose "
+            "**Go → Go to Folder** and enter `~/Library/Application Support/NarrationStudio/exports`.\n"
+            "3. **Generate a new script.** Replace the text in the script box and click "
+            "**Generate another WAV**. You can stay on this page.\n\n"
+            "[Subscribe to Linli Shares Research on YouTube](https://www.youtube.com/channel/UCKQzmwkrXqSPv4Lmw6D9F1w?sub_confirmation=1) "
+            "to support this project."
         )
 
     stop_button.click(stop_generation, outputs=stop_button, queue=False, show_progress="hidden")
