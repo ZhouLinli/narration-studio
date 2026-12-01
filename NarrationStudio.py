@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import subprocess
 from tempfile import TemporaryDirectory
+from threading import Event
 from time import monotonic
 from uuid import uuid4
 
@@ -74,7 +75,18 @@ def split_script(script):
             yield remaining
 
 
-def generate(script, language, progress=gr.Progress()):
+active_jobs = {}
+
+
+def stop_generation(request: gr.Request):
+    job = active_jobs.get(request.session_hash)
+    if job is None:
+        return gr.skip()
+    job.set()
+    return gr.update(value="Stopping…", interactive=False)
+
+
+def generate(script, language, stopped):
     reference_audio = PROFILE / "reference.wav"
     reference_text = PROFILE / "reference.txt"
     if not reference_audio.exists() or not reference_text.exists():
@@ -82,31 +94,42 @@ def generate(script, language, progress=gr.Progress()):
     paragraphs = list(split_script(script))
     if not paragraphs:
         raise gr.Error("Paste the new script you want to narrate.")
-    progress(0, desc="Loading voice model")
+    if stopped.is_set():
+        return None
     model = load_voice_model()
     transcript = reference_text.read_text(encoding="utf-8")
     parts = []
-    for index, paragraph in enumerate(paragraphs):
-        progress(index / len(paragraphs), desc=f"Generating part {index + 1} of {len(paragraphs)}")
+    for paragraph in paragraphs:
+        if stopped.is_set():
+            return None
         for result in model.generate(
             text=paragraph, lang_code=language.lower(),
             ref_audio=str(reference_audio), ref_text=transcript,
         ):
+            if stopped.is_set():
+                return None
             rate = result.sample_rate
             if parts:
                 parts.append(np.zeros(int(rate * 0.25), dtype=np.float32))
             parts.append(np.asarray(result.audio, dtype=np.float32).reshape(-1))
+    if stopped.is_set():
+        return None
     if not parts:
         raise gr.Error("The model returned no audio. Try a short sentence first.")
     destination = PROFILE / "exports"
     destination.mkdir(exist_ok=True)
     output = destination / f"{language.lower()}-{uuid4().hex[:10]}.wav"
-    sf.write(output, np.concatenate(parts), rate)
+    with TemporaryDirectory(dir=destination) as folder:
+        staged = Path(folder) / output.name
+        sf.write(staged, np.concatenate(parts), rate)
+        if stopped.is_set():
+            return None
+        staged.replace(output)
     return str(output)
 
 
 
-def run_generation(script, language, previous_audio, seconds_per_character, progress=gr.Progress()):
+def run_generation(script, language, previous_audio, seconds_per_character, request: gr.Request):
     if not script or not script.strip():
         raise gr.Error("Paste the script you want to narrate.")
     if seconds_per_character:
@@ -114,32 +137,43 @@ def run_generation(script, language, previous_audio, seconds_per_character, prog
         estimate = f"About {minutes} min based on your last run."
     else:
         estimate = "This may take several minutes, or longer for long scripts or the first model download."
-    yield (
-        gr.update(value="Generating…", interactive=False),
-        gr.update(visible=False),
-        gr.update(interactive=False), gr.update(interactive=False),
-        f"**Generating audio.** {estimate} You can come back when it’s ready. Keep this tab and Terminal open.",
-        gr.skip(), gr.skip(), gr.skip(),
-    )
-    started = monotonic()
+    stopped = active_jobs.setdefault(request.session_hash, Event())
     try:
-        audio = generate(script, language, progress)
-    except Exception as error:
         yield (
-            gr.update(value="Generate another WAV" if previous_audio else "Generate WAV",
-                      interactive=True, variant="secondary" if previous_audio else "primary"),
-            gr.update(visible=bool(previous_audio)),
-            gr.update(interactive=True), gr.update(interactive=True),
-            "**Generation failed.** " + ("Your previous WAV is still available." if previous_audio else "Check the error and try again."),
+            gr.update(visible=False), gr.update(visible=False),
+            gr.update(value="Stop generation", visible=True, interactive=True),
+            gr.update(interactive=False), gr.update(interactive=False),
+            f"**Generating audio.** {estimate} Keep this tab and Terminal open.",
             gr.skip(), gr.skip(), gr.skip(),
         )
-        raise error
-    yield (
-        gr.update(value="Generate another WAV", interactive=True, variant="secondary"),
-        gr.update(value=audio, visible=True),
+        started = monotonic()
+        try:
+            audio = generate(script, language, stopped)
+        except Exception:
+            yield restore_controls(previous_audio, "**Generation failed.** Check Terminal for details.")
+            raise
+        if audio is None:
+            yield restore_controls(previous_audio, "**Generation stopped.**")
+            return
+        yield (
+            gr.update(value="Generate another WAV", visible=True, variant="secondary"),
+            gr.update(value=audio, visible=True), gr.update(visible=False),
+            gr.update(interactive=True), gr.update(interactive=True),
+            "**Your WAV is ready.**", audio, audio,
+            (monotonic() - started) / max(1, len(script)),
+        )
+    finally:
+        active_jobs.pop(request.session_hash, None)
+
+
+def restore_controls(previous_audio, message):
+    return (
+        gr.update(value="Generate another WAV" if previous_audio else "Generate WAV",
+                  visible=True, variant="secondary" if previous_audio else "primary"),
+        gr.update(visible=bool(previous_audio)), gr.update(visible=False),
         gr.update(interactive=True), gr.update(interactive=True),
-        "**Your WAV is ready.** Download it below, or paste a new script and click **Generate another WAV**.",
-        audio, audio, (monotonic() - started) / max(1, len(script)),
+        message + (" Your previous WAV is still available." if previous_audio else ""),
+        gr.skip(), gr.skip(), gr.skip(),
     )
 
 
@@ -151,7 +185,7 @@ def voice_status():
 
 with gr.Blocks(title="Narration Studio") as app:
     gr.Markdown("# Narration Studio")
-    gr.Markdown("[▶️ Watch the YouTube demo](https://youtu.be/7LcVNV4ceNU) · [📝 Read the article](https://zhoulinli.github.io/posts/2026/11/local-ai-narration-on-mac/)")
+    gr.Markdown("[▶️ Watch the YouTube demo](https://youtu.be/7LcVNV4ceNU) · [📖 User guide](https://github.com/ZhouLinli/narration-studio#readme)")
     status = gr.Markdown(voice_status())
     with gr.Accordion("Voice sample (one-time setup or optional replacement)",
                       open=not all((PROFILE / name).is_file() for name in ("reference.wav", "reference.txt"))):
@@ -160,22 +194,35 @@ with gr.Blocks(title="Narration Studio") as app:
         gr.Button("Save voice sample").click(save_voice, [sample, source_text], status)
     script = gr.Textbox(label="Paste your new script", info="Long text is split automatically.", lines=10)
     language = gr.Dropdown(["English", "Chinese", "Japanese"], value="English", label="Narration language")
-    preview = gr.Audio(label="Preview", interactive=False)
     generation_status = gr.Markdown()
     latest_audio = gr.State()
     seconds_per_character = gr.State()
     with gr.Row():
         download = gr.DownloadButton("Download WAV", variant="primary", visible=False)
         generate_button = gr.Button("Generate WAV", variant="primary")
+        stop_button = gr.Button("Stop generation", variant="stop", visible=False)
+    preview = gr.Audio(label="Preview", interactive=False)
+    gr.Markdown("**Saved WAVs:** In Finder, choose **Go → Go to Folder** and enter "
+                "`~/Library/Application Support/NarrationStudio/exports`.")
+    with gr.Accordion("Quick start", open=False):
+        launcher = Path(__file__).resolve().with_name("StartNarrationStudio.command")
+        gr.Markdown(
+            f'Run in Terminal:\n\n```bash\nbash "{launcher}"\n```\n\n'
+            "Keep Terminal open. Reopen [http://127.0.0.1:7860](http://127.0.0.1:7860) "
+            "while the app is running, or use the address printed in Terminal."
+        )
+
+    stop_button.click(stop_generation, outputs=stop_button, queue=False, show_progress="hidden")
 
     generate_button.click(
         run_generation,
         inputs=[script, language, latest_audio, seconds_per_character],
         outputs=[
-            generate_button, download, script, language, generation_status,
+            generate_button, download, stop_button, script, language, generation_status,
             preview, latest_audio, seconds_per_character,
         ],
         trigger_mode="once",
+        show_progress="hidden",
     )
 
 if __name__ == "__main__":
