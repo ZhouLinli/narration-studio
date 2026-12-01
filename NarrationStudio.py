@@ -286,13 +286,13 @@ def restore_controls(previous_audio, title, detail=""):
 
 
 def saved_voice_status():
-    return "**Voice sample saved.** To replace it, open **Voice sample** and upload a new recording."
+    return "**Your voice sample is saved.** To replace it, open **Voice sample** and upload a new recording."
 
 
 def voice_status():
     if all((PROFILE / name).is_file() for name in ("reference.wav", "reference.txt")):
         return saved_voice_status()
-    return "**Voice sample needed.** Upload a recording and enter the exact words spoken in it."
+    return "**Please set up your voice sample.** Upload a recording and enter the exact words spoken in it."
 
 
 PAGE_CSS = """
@@ -315,6 +315,7 @@ footer.narration-footer > div { display: none; }
 #studio-intro h2 { font-size: .95rem; font-weight: 700; margin: 0 0 5px; }
 #studio-intro ul { list-style: disc; padding-inline-start: 1.25rem; line-height: 1.55; }
 #studio-intro li::marker { color: var(--primary-500); }
+#voice-status-divider { border: 0; border-top: 1px solid var(--border-color-primary); opacity: .65; margin: 2px 0; }
 #script-editor {
     border: 1px solid var(--primary-500);
     border-radius: 12px;
@@ -346,6 +347,7 @@ with gr.Blocks(title="Narration Studio") as app:
           </ul>
         </section>
     """)
+    gr.HTML('<hr id="voice-status-divider">')
     status = gr.Markdown(voice_status())
     with gr.Accordion("Voice sample (one-time setup or optional replacement)",
                       open=not all((PROFILE / name).is_file() for name in ("reference.wav", "reference.txt"))):
