@@ -46,7 +46,7 @@ def save_voice(source, reference_text):
             raise gr.Error("Choose a sample between 3 and 30 seconds. Start with 5–10 seconds.")
         wav.replace(PROFILE / "reference.wav")
     (PROFILE / "reference.txt").write_text(reference_text.strip(), encoding="utf-8")
-    return "Voice sample saved. Paste a new script below and click Generate WAV."
+    return saved_voice_status()
 
 
 @lru_cache(maxsize=1)
@@ -145,13 +145,24 @@ PAGE_JS = """() => {
     const addFooterLinks = () => {
         const settings = document.querySelector("footer button.settings");
         if (!settings) return false;
+        const footer = settings.closest("footer");
+        if (footer.classList.contains("narration-footer")) return true;
+        footer.classList.add("narration-footer");
         const links = document.createElement("span");
         links.className = "narration-footer-links";
         links.innerHTML = `
-            <a href="https://youtu.be/7LcVNV4ceNU" target="_blank" rel="noopener">Watch demo</a>
             <a href="https://github.com/ZhouLinli/narration-studio#readme"
-               target="_blank" rel="noopener">User guide</a>`;
-        settings.before(links);
+               target="_blank" rel="noopener"><span aria-hidden="true">📖</span> User guide</a>
+            <a href="https://youtu.be/7LcVNV4ceNU" target="_blank" rel="noopener"
+               ><span aria-hidden="true">▶️</span> Watch demo</a>`;
+        settings.after(links);
+        const support = document.createElement("p");
+        support.className = "narration-footer-support";
+        support.innerHTML = `Like this tool?
+            <a target="_blank" rel="noopener"
+               href="https://www.youtube.com/channel/UCKQzmwkrXqSPv4Lmw6D9F1w?sub_confirmation=1"
+               >Subscribe to Linli Shares Research</a> to support my work.`;
+        footer.append(support);
         return true;
     };
     if (!addFooterLinks()) {
@@ -274,16 +285,46 @@ def restore_controls(previous_audio, title, detail=""):
     )
 
 
+def saved_voice_status():
+    return "**Voice sample saved.** To replace it, open **Voice sample** and upload a new recording."
+
+
 def voice_status():
     if all((PROFILE / name).is_file() for name in ("reference.wav", "reference.txt")):
-        return "**Voice sample saved.** Paste a script, choose a language, and click **Generate WAV**. No upload needed."
-    return "**Set up your voice once.** Add a recording and its exact transcript below, then click **Save voice sample**."
+        return saved_voice_status()
+    return "**Voice sample needed.** Upload a recording and enter the exact words spoken in it."
 
 
 PAGE_CSS = """
 footer .show-api { display: none !important; }
-.narration-footer-links { display: inline-flex; flex-wrap: wrap; gap: 6px 16px; }
-.narration-footer-links a { color: var(--link-text-color); }
+footer.narration-footer { flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+footer.narration-footer > div { display: none; }
+.narration-footer-links { display: inline-flex; flex-wrap: wrap; gap: 8px 20px; }
+.narration-footer-links a, .narration-footer-support a { color: var(--link-text-color); }
+.narration-footer-support {
+    flex: 0 0 100%; text-align: center; margin: 0; line-height: 1.5;
+}
+#studio-intro h1 {
+    color: light-dark(#0b655a, #7ce1d0);
+    font-size: clamp(2rem, 5vw, 3rem);
+    letter-spacing: -.035em;
+    line-height: 1.08;
+    margin: 0 0 8px;
+}
+#studio-intro p { margin: 0 0 14px; line-height: 1.5; }
+#studio-intro h2 { font-size: .95rem; font-weight: 700; margin: 0 0 5px; }
+#studio-intro ul { list-style: disc; padding-inline-start: 1.25rem; line-height: 1.55; }
+#studio-intro li::marker { color: light-dark(#0b796a, #7ce1d0); }
+#script-editor {
+    border: 1px solid light-dark(#418c80, #63b5a6);
+    border-radius: 12px;
+    background: light-dark(#eef8f5, #142e2b);
+    padding: 12px;
+}
+#script-editor textarea:focus-visible {
+    outline: 2px solid light-dark(#16776a, #7ce1d0);
+    outline-offset: 2px;
+}
 #studio-help .help-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
@@ -309,14 +350,26 @@ footer .show-api { display: none !important; }
 
 
 with gr.Blocks(title="Narration Studio") as app:
-    gr.Markdown("# Narration Studio")
+    gr.HTML("""
+        <section id="studio-intro">
+          <h1>Narration Studio</h1>
+          <p>Turn a script into a WAV recording in your own voice using a short voice sample.</p>
+          <h2>Steps to use</h2>
+          <ul>
+            <li><strong>Upload and save your voice sample</strong> (first time only).</li>
+            <li><strong>Paste your script</strong> and choose a narration language.</li>
+            <li>Click <strong>Generate WAV</strong>, then preview or download your recording.</li>
+          </ul>
+        </section>
+    """)
     status = gr.Markdown(voice_status())
     with gr.Accordion("Voice sample (one-time setup or optional replacement)",
                       open=not all((PROFILE / name).is_file() for name in ("reference.wav", "reference.txt"))):
         sample = gr.File(label="Your audio or video (5–10 seconds recommended)", type="filepath")
         source_text = gr.Textbox(label="Exact words spoken in the sample")
         gr.Button("Save voice sample").click(save_voice, [sample, source_text], status)
-    script = gr.Textbox(label="Paste your new script", info="Long text is split automatically.", lines=10)
+    script = gr.Textbox(label="Paste your new script", info="Long text is split automatically.", lines=10,
+                        elem_id="script-editor")
     language = gr.Dropdown(["English", "Chinese", "Japanese"], value="English", label="Narration language")
     generation_status = gr.HTML(elem_id="generation-status")
     latest_audio = gr.State()
@@ -348,9 +401,6 @@ with gr.Blocks(title="Narration Studio") as app:
               </div>
               <div class="help-links">
                 <a href="?view=api" target="_blank" rel="noopener"><strong>Use via API</strong></a>
-                <span>Like this tool? <a target="_blank" rel="noopener"
-                  href="https://www.youtube.com/channel/UCKQzmwkrXqSPv4Lmw6D9F1w?sub_confirmation=1"
-                  >Subscribe to Linli Shares Research</a> to support my work.</span>
               </div>
             </div>
         """)
@@ -371,6 +421,6 @@ with gr.Blocks(title="Narration Studio") as app:
 if __name__ == "__main__":
     app.queue(default_concurrency_limit=1).launch(
         server_name="127.0.0.1", inbrowser=True, js=PAGE_JS, css=PAGE_CSS,
-        footer_links=["api", "settings", "runs"],
+        footer_links=["api", "settings"],
         allowed_paths=[str(PROFILE / "exports")],
     )
