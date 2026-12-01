@@ -46,7 +46,7 @@ def save_voice(source, reference_text):
             raise gr.Error("Choose a sample between 3 and 30 seconds. Start with 5–10 seconds.")
         wav.replace(PROFILE / "reference.wav")
     (PROFILE / "reference.txt").write_text(reference_text.strip(), encoding="utf-8")
-    return saved_voice_status()
+    return gr.update(label=SAVED_SAMPLE_LABEL, open=False)
 
 
 @lru_cache(maxsize=1)
@@ -276,14 +276,7 @@ def restore_controls(previous_audio, title, detail=""):
     )
 
 
-def saved_voice_status():
-    return "**Your voice sample is saved.** To replace it, open **Voice sample** and upload a new recording."
-
-
-def voice_status():
-    if all((PROFILE / name).is_file() for name in ("reference.wav", "reference.txt")):
-        return saved_voice_status()
-    return "**Please set up your voice sample.** Upload a recording and enter the exact words spoken in it."
+SAVED_SAMPLE_LABEL = "Your voice sample is saved (click to replace it)"
 
 
 PAGE_CSS = """
@@ -311,7 +304,6 @@ footer.narration-footer > div { display: none; }
     opacity: .65;
     margin: 2px 0;
 }
-#voice-sample-status { color: var(--body-text-color-subdued); }
 #voice-sample-setup {
     background: var(--background-fill-secondary);
     color: var(--body-text-color-subdued);
@@ -319,10 +311,14 @@ footer.narration-footer > div { display: none; }
 #script-editor {
     border: 1px solid var(--primary-500);
     border-radius: 12px;
-    background: color-mix(in srgb, var(--primary-500) 9%, var(--body-background-fill));
+    background: var(--button-primary-background-fill);
     padding: 12px;
 }
-#script-editor label > span { font-weight: 750; }
+#script-editor label > span {
+    background: transparent;
+    color: var(--button-primary-text-color);
+    font-weight: 750;
+}
 #script-editor textarea:focus-visible {
     outline: 2px solid var(--primary-500);
     outline-offset: 2px;
@@ -349,16 +345,17 @@ with gr.Blocks(title="Narration Studio") as app:
         </section>
     """)
     gr.HTML('<hr id="voice-status-divider">')
-    status = gr.Markdown(voice_status(), elem_id="voice-sample-status")
-    with gr.Accordion("Voice sample (one-time setup or optional replacement)",
-                      elem_id="voice-sample-setup",
-                      open=not all((PROFILE / name).is_file() for name in ("reference.wav", "reference.txt"))):
+    has_voice = all((PROFILE / name).is_file() for name in ("reference.wav", "reference.txt"))
+    with gr.Accordion(
+        SAVED_SAMPLE_LABEL if has_voice else "Set up your voice sample",
+        elem_id="voice-sample-setup",
+        open=not has_voice,
+    ) as voice_setup:
         sample = gr.File(label="Your audio or video (5–10 seconds recommended)", type="filepath")
         source_text = gr.Textbox(label="Exact words spoken in the sample")
-        gr.Button("Save voice sample").click(save_voice, [sample, source_text], status)
+        gr.Button("Save voice sample").click(save_voice, [sample, source_text], voice_setup)
     gr.HTML('<hr id="script-section-divider">')
-    script = gr.Textbox(label="Paste your new script", info="Long text is split automatically.", lines=10,
-                        elem_id="script-editor")
+    script = gr.Textbox(label="Paste your script", lines=10, elem_id="script-editor")
     language = gr.Dropdown(["English", "Chinese", "Japanese"], value="English", label="Narration language")
     generation_status = gr.HTML(elem_id="generation-status")
     latest_audio = gr.State()
