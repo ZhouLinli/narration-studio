@@ -264,7 +264,6 @@ def voice_status():
 
 with gr.Blocks(title="Narration Studio") as app:
     gr.Markdown("# Narration Studio")
-    gr.Markdown("[▶️ Watch the YouTube demo](https://youtu.be/7LcVNV4ceNU) · [📖 User guide](https://github.com/ZhouLinli/narration-studio#readme)")
     status = gr.Markdown(voice_status())
     with gr.Accordion("Voice sample (one-time setup or optional replacement)",
                       open=not all((PROFILE / name).is_file() for name in ("reference.wav", "reference.txt"))):
@@ -281,21 +280,20 @@ with gr.Blocks(title="Narration Studio") as app:
         generate_button = gr.Button("Generate WAV", variant="primary")
         stop_button = gr.Button("Stop generation", variant="secondary", size="sm", scale=0, visible=False)
     preview = gr.Audio(label="Preview", interactive=False)
-    with gr.Accordion("Quick start", open=False):
-        launcher = Path(__file__).resolve().with_name("StartNarrationStudio.command")
+    with gr.Accordion("Help & resources", open=False):
         gr.Markdown(
-            f'Run in Terminal:\n\n```bash\nbash "{launcher}"\n```\n\n'
-            "Keep Terminal open. Reopen [http://127.0.0.1:7860](http://127.0.0.1:7860) "
-            "while the app is running, or use the address printed in Terminal.\n\n"
-            "1. **Generate your first WAV.** Save your voice sample once, paste a script, "
-            "choose the language, and click **Generate WAV**.\n"
-            "2. **Find your audio.** Click **Download WAV** to save a copy to your browser’s download folder "
-            "(usually **Downloads**). The app also saves a copy automatically. In Finder, choose "
-            "**Go → Go to Folder** and enter `~/Library/Application Support/NarrationStudio/exports`.\n"
-            "3. **Generate a new script.** Replace the text in the script box and click "
-            "**Generate another WAV**. You can stay on this page.\n\n"
-            "[Subscribe to Linli Shares Research on YouTube](https://www.youtube.com/channel/UCKQzmwkrXqSPv4Lmw6D9F1w?sub_confirmation=1) "
-            "to support this project."
+            "**Find your WAV**  \n"
+            "**Download WAV** saves a copy to your browser’s download folder, usually **Downloads**. "
+            "The studio also saves a copy automatically. To find it, open Finder → **Go → Go to Folder** "
+            "and paste `~/Library/Application Support/NarrationStudio/exports`.\n\n"
+            "**Make another recording**  \n"
+            "Replace the script and click **Generate another WAV**. You can stay on this page.\n\n"
+            "**[Watch the demo](https://youtu.be/7LcVNV4ceNU)** · "
+            "**[Read the user guide](https://github.com/ZhouLinli/narration-studio#readme)**\n\n"
+            "If Narration Studio saves you time, "
+            "[subscribe to Linli Shares Research on YouTube]"
+            "(https://www.youtube.com/channel/UCKQzmwkrXqSPv4Lmw6D9F1w?sub_confirmation=1) "
+            "to support my work."
         )
 
     stop_button.click(stop_generation, outputs=stop_button, queue=False, show_progress="hidden")
