@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import subprocess
 from tempfile import TemporaryDirectory
+from time import monotonic
 from uuid import uuid4
 
 os.environ["GRADIO_ANALYTICS_ENABLED"] = "False"
@@ -101,8 +102,45 @@ def generate(script, language, progress=gr.Progress()):
     destination.mkdir(exist_ok=True)
     output = destination / f"{language.lower()}-{uuid4().hex[:10]}.wav"
     sf.write(output, np.concatenate(parts), rate)
-    return str(output), str(output)
+    return str(output)
 
+
+
+def run_generation(script, language, previous_audio, seconds_per_character, progress=gr.Progress()):
+    if not script or not script.strip():
+        raise gr.Error("Paste the script you want to narrate.")
+    if seconds_per_character:
+        minutes = max(1, round(len(script) * seconds_per_character / 60))
+        estimate = f"About {minutes} min based on your last run."
+    else:
+        estimate = "This may take several minutes, or longer for long scripts or the first model download."
+    yield (
+        gr.update(visible=False), gr.update(visible=False),
+        gr.update(visible=False), gr.update(visible=False),
+        gr.update(visible=False), gr.update(interactive=False), gr.update(interactive=False),
+        f"**Generating audio.** {estimate} You can come back when it’s ready. Keep this tab and Terminal open.",
+        gr.skip(), gr.skip(), gr.skip(),
+    )
+    started = monotonic()
+    try:
+        audio = generate(script, language, progress)
+    except Exception as error:
+        yield (
+            gr.update(visible=not previous_audio),
+            gr.update(visible=bool(previous_audio)),
+            gr.update(visible=bool(previous_audio)), gr.update(visible=False),
+            gr.update(visible=False), gr.update(interactive=True), gr.update(interactive=True),
+            "**Generation failed.** " + ("Your previous WAV is still available." if previous_audio else "Check the error and try again."),
+            gr.skip(), gr.skip(), gr.skip(),
+        )
+        raise error
+    yield (
+        gr.update(visible=False), gr.update(value=audio, visible=True),
+        gr.update(visible=True), gr.update(visible=False),
+        gr.update(visible=False), gr.update(interactive=True), gr.update(interactive=True),
+        "**Your WAV is ready.** Click **Download WAV**. Use **Generate again…** if you want to make a new one.",
+        audio, audio, (monotonic() - started) / max(1, len(script)),
+    )
 
 def voice_status():
     if all((PROFILE / name).is_file() for name in ("reference.wav", "reference.txt")):
@@ -123,8 +161,33 @@ with gr.Blocks(title="Narration Studio") as app:
     language = gr.Dropdown(["English", "Chinese", "Japanese"], value="English", label="Narration language")
     gr.Markdown("The first generation may take a while as the model downloads and loads. Progress may stay at 0% temporarily.")
     preview = gr.Audio(label="Preview", interactive=False)
-    download = gr.File(label="Download WAV", interactive=False)
-    gr.Button("Generate WAV", variant="primary").click(generate, [script, language], [preview, download])
+    generation_status = gr.Markdown()
+    latest_audio = gr.State()
+    seconds_per_character = gr.State()
+    with gr.Row():
+        generate_button = gr.Button("Generate WAV", variant="primary")
+        download = gr.DownloadButton("Download WAV", variant="primary", visible=False)
+        regenerate = gr.Button("Generate again…", visible=False)
+    confirmation = gr.Markdown(
+        "**Generate a new WAV?** Click **Download WAV** above to keep this one, or confirm below.",
+        visible=False,
+    )
+    confirm = gr.Button("Yes, generate a new WAV", visible=False)
+
+    regenerate.click(
+        lambda: (gr.update(visible=True), gr.update(visible=True)),
+        outputs=[confirmation, confirm], queue=False,
+    )
+    for trigger in (generate_button, confirm):
+        trigger.click(
+            run_generation,
+            inputs=[script, language, latest_audio, seconds_per_character],
+            outputs=[
+                generate_button, download, regenerate, confirmation, confirm,
+                script, language, generation_status, preview, latest_audio, seconds_per_character,
+            ],
+            trigger_mode="once",
+        )
 
 if __name__ == "__main__":
     app.queue(default_concurrency_limit=1).launch(
