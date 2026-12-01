@@ -1,5 +1,7 @@
 # Narration Studio
 
+**You can also find your generated WAV in `~/Library/Application Support/NarrationStudio/exports`.** In Finder, choose **Go → Go to Folder** and paste the path.
+
 ## ▶️ Watch the YouTube demo
 
 [**Watch Narration Studio in action on YouTube**](https://youtu.be/7LcVNV4ceNU) for a walkthrough from script to downloadable WAV, with an example of turning a recurring dashboard explanation into a short video. The demo also features my first digital avatar.
