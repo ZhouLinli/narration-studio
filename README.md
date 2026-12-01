@@ -52,9 +52,11 @@ On first launch, uv downloads Python and the dependencies as needed. Keep Termin
 
 **Want another recording?** Paste a new script, choose the language, and click **Generate another WAV**. It starts immediately on the same page. **Download WAV** saves the current result.
 
+**Need to stop?** Click **Stop generation**. The app stops as soon as the current model operation returns. A previous WAV stays available.
+
 ## Where your files are saved
 
-The app runs locally with Qwen3-TTS Base through MLX Audio. The reference recording and its transcript are saved under `~/Library/Application Support/NarrationStudio`. WAV files are also saved in that folder's `exports` subfolder. In Finder, use **Go → Go to Folder** to open it. The repository contains no voice samples.
+The app runs locally with Qwen3-TTS Base through MLX Audio. The reference recording and its transcript are saved under `~/Library/Application Support/NarrationStudio`. WAV files are saved automatically in `~/Library/Application Support/NarrationStudio/exports`. In Finder, use **Go → Go to Folder** to open it. The repository contains no voice samples.
 
 - [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS)
 - [MLX Audio](https://github.com/Neywa-Labs/mlx-audio)
