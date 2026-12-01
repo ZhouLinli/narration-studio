@@ -141,7 +141,25 @@ def model_download_needed():
     )
 
 
-ELAPSED_CLOCK = """() => {
+PAGE_JS = """() => {
+    const addFooterLinks = () => {
+        const settings = document.querySelector("footer button.settings");
+        if (!settings) return false;
+        const links = document.createElement("span");
+        links.className = "narration-footer-links";
+        links.innerHTML = `
+            <a href="https://youtu.be/7LcVNV4ceNU" target="_blank" rel="noopener">Watch demo</a>
+            <a href="https://github.com/ZhouLinli/narration-studio#readme"
+               target="_blank" rel="noopener">User guide</a>`;
+        settings.before(links);
+        return true;
+    };
+    if (!addFooterLinks()) {
+        const observer = new MutationObserver(() => {
+            if (addFooterLinks()) observer.disconnect();
+        });
+        observer.observe(document.body, {childList: true, subtree: true});
+    }
     const tick = () => {
         const clock = document.querySelector("#generation-status [data-started]");
         if (!clock) return;
@@ -262,6 +280,34 @@ def voice_status():
     return "**Set up your voice once.** Add a recording and its exact transcript below, then click **Save voice sample**."
 
 
+PAGE_CSS = """
+footer .show-api { display: none !important; }
+.narration-footer-links { display: inline-flex; flex-wrap: wrap; gap: 6px 16px; }
+.narration-footer-links a { color: var(--link-text-color); }
+#studio-help .help-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 14px;
+}
+#studio-help .help-card {
+    border: 1px solid var(--border-color-primary);
+    border-radius: 12px;
+    padding: 16px 18px;
+}
+#studio-help .help-files { background: #ebf7f4; color: #163f36; }
+#studio-help .help-recording { background: #f0f2fb; color: #30385e; }
+#studio-help h3 { font-size: 1rem; font-weight: 700; margin: 0 0 8px; }
+#studio-help ul { list-style: disc; padding-inline-start: 1.2rem; line-height: 1.55; }
+#studio-help li + li { margin-top: 6px; }
+#studio-help code { display: block; margin-top: 4px; overflow-wrap: anywhere; }
+#studio-help .help-links {
+    display: flex; flex-wrap: wrap; align-items: baseline;
+    gap: 6px 20px; margin-top: 14px; line-height: 1.55;
+}
+#studio-help a { color: var(--link-text-color); text-underline-offset: 3px; }
+"""
+
+
 with gr.Blocks(title="Narration Studio") as app:
     gr.Markdown("# Narration Studio")
     status = gr.Markdown(voice_status())
@@ -281,20 +327,33 @@ with gr.Blocks(title="Narration Studio") as app:
         stop_button = gr.Button("Stop generation", variant="secondary", size="sm", scale=0, visible=False)
     preview = gr.Audio(label="Preview", interactive=False)
     with gr.Accordion("Help & resources", open=False):
-        gr.Markdown(
-            "**Find your WAV**  \n"
-            "**Download WAV** saves a copy to your browser’s download folder, usually **Downloads**. "
-            "The studio also saves a copy automatically. To find it, open Finder → **Go → Go to Folder** "
-            "and paste `~/Library/Application Support/NarrationStudio/exports`.\n\n"
-            "**Make another recording**  \n"
-            "Replace the script and click **Generate another WAV**. You can stay on this page.\n\n"
-            "**[Watch the demo](https://youtu.be/7LcVNV4ceNU)** · "
-            "**[Read the user guide](https://github.com/ZhouLinli/narration-studio#readme)**\n\n"
-            "If Narration Studio saves you time, "
-            "[subscribe to Linli Shares Research on YouTube]"
-            "(https://www.youtube.com/channel/UCKQzmwkrXqSPv4Lmw6D9F1w?sub_confirmation=1) "
-            "to support my work."
-        )
+        gr.HTML("""
+            <div id="studio-help">
+              <div class="help-grid">
+                <section class="help-card help-files">
+                  <h3>Find your WAV</h3>
+                  <ul>
+                    <li><strong>Download WAV</strong> saves to your browser’s Downloads folder
+                        or your chosen location.</li>
+                    <li>To find the automatically saved copy, open Finder → <strong>Go → Go to Folder</strong>
+                        and paste <code>~/Library/Application Support/NarrationStudio/exports</code></li>
+                  </ul>
+                </section>
+                <section class="help-card help-recording">
+                  <h3>Make another recording</h3>
+                  <ul>
+                    <li>Replace the script and click <strong>Generate another WAV</strong>.</li>
+                  </ul>
+                </section>
+              </div>
+              <div class="help-links">
+                <a href="?view=api" target="_blank" rel="noopener"><strong>Use via API</strong></a>
+                <span>Like this tool? <a target="_blank" rel="noopener"
+                  href="https://www.youtube.com/channel/UCKQzmwkrXqSPv4Lmw6D9F1w?sub_confirmation=1"
+                  >Subscribe to Linli Shares Research</a> to support my work.</span>
+              </div>
+            </div>
+        """)
 
     stop_button.click(stop_generation, outputs=stop_button, queue=False, show_progress="hidden")
 
@@ -311,7 +370,7 @@ with gr.Blocks(title="Narration Studio") as app:
 
 if __name__ == "__main__":
     app.queue(default_concurrency_limit=1).launch(
-        server_name="127.0.0.1", inbrowser=True, js=ELAPSED_CLOCK,
+        server_name="127.0.0.1", inbrowser=True, js=PAGE_JS, css=PAGE_CSS,
         footer_links=["api", "settings", "runs"],
         allowed_paths=[str(PROFILE / "exports")],
     )
