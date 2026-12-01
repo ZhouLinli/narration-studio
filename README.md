@@ -50,7 +50,7 @@ On first launch, uv downloads Python and the dependencies as needed. Keep Termin
 2. Choose English, Chinese, or Japanese and click **Generate WAV**. On the first generation, downloading and loading the model can take a while, and the progress bar may stay at **0%** temporarily. Leave the page and Terminal open. If the page reports an error, check the last lines in Terminal.
 3. 🎧 Listen under **Preview**, then use **Download WAV** to save the file. In iMovie, import the WAV and drag it below your visuals in the timeline.
 
-**Want another recording?** Edit your script or change the language, then click **Generate again… → Yes, generate a new WAV**. You can also regenerate the same script. No page refresh is needed. **Download WAV** saves the current result without generating it again.
+**Want another recording?** Paste a new script, choose the language, and click **Generate another WAV**. It starts immediately on the same page. **Download WAV** saves the current result.
 
 ## Where your files are saved
 
