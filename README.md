@@ -1,5 +1,13 @@
 # Narration Studio
 
+## From script to downloadable WAV
+
+Paste your script and choose a language. When the WAV is ready, listen in **Preview** or click **Download WAV**.
+
+| Before generation | After generation |
+| --- | --- |
+| ![Narration Studio with the script field, language selector, and Generate WAV button](narration-studio-script.png) | ![Completed narration with a waveform preview and Download WAV button](narration-studio-preview.png) |
+
 **You can also find your generated WAV in `~/Library/Application Support/NarrationStudio/exports`.** In Finder, choose **Go → Go to Folder** and paste the path.
 
 ## ▶️ Watch the YouTube demo
